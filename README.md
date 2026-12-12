@@ -1,4 +1,4 @@
-# Help Desk DevSecOps | SDI 4213 Week 9
+# Help Desk DevSecOps | devops graduate project Week 9
 
 [![CI](https://github.com/CloudWizardBoricua/sdi4213-week9-devsecops/actions/workflows/ci.yml/badge.svg)](https://github.com/CloudWizardBoricua/sdi4213-week9-devsecops/actions/workflows/ci.yml)
 [![Security Checks](https://github.com/CloudWizardBoricua/sdi4213-week9-devsecops/actions/workflows/security.yml/badge.svg)](https://github.com/CloudWizardBoricua/sdi4213-week9-devsecops/actions/workflows/security.yml)
