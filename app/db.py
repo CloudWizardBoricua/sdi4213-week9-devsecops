@@ -2,6 +2,12 @@ import os
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 
+REQUEST_CATEGORIES = ("Hardware", "Software", "Network", "Access", "Other")
+REQUEST_PRIORITIES = ("Low", "Medium", "High", "Critical")
+REQUEST_STATUSES = ("Open", "In Progress", "Closed")
+MAX_TITLE_LENGTH = 200
+MAX_DESCRIPTION_LENGTH = 5000
+
 
 def database_url() -> str:
     explicit = os.getenv("DATABASE_URL")
@@ -47,6 +53,19 @@ def initialize_database(engine: Engine) -> None:
 
 
 def create_request(engine: Engine, title: str, category: str, priority: str, description: str) -> None:
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError("Title is required.")
+    if len(title.strip()) > MAX_TITLE_LENGTH:
+        raise ValueError(f"Title must be {MAX_TITLE_LENGTH} characters or fewer.")
+    if category not in REQUEST_CATEGORIES:
+        raise ValueError("Choose a supported category.")
+    if priority not in REQUEST_PRIORITIES:
+        raise ValueError("Choose a supported priority.")
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError("Description is required.")
+    if len(description.strip()) > MAX_DESCRIPTION_LENGTH:
+        raise ValueError(f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer.")
+    title, description = title.strip(), description.strip()
     with engine.begin() as conn:
         conn.execute(text("""
             INSERT INTO requests (title, category, priority, description)
@@ -63,6 +82,9 @@ def list_requests(engine: Engine):
         return [dict(r) for r in rows]
 
 
-def update_status(engine: Engine, request_id: int, status: str) -> None:
+def update_status(engine: Engine, request_id: int, status: str) -> bool:
+    if status not in REQUEST_STATUSES:
+        raise ValueError("Choose a supported status.")
     with engine.begin() as conn:
-        conn.execute(text("UPDATE requests SET status=:status WHERE id=:id"), {"status": status, "id": request_id})
+        result = conn.execute(text("UPDATE requests SET status=:status WHERE id=:id"), {"status": status, "id": request_id})
+        return result.rowcount == 1
