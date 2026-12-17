@@ -1,5 +1,9 @@
 import streamlit as st
-from db import get_engine, initialize_database, create_request, list_requests, update_status
+from db import (
+    MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, REQUEST_CATEGORIES,
+    REQUEST_PRIORITIES, REQUEST_STATUSES, get_engine, initialize_database,
+    create_request, list_requests, update_status,
+)
 
 st.set_page_config(page_title="Service Request Tracker", page_icon="🛠️", layout="wide")
 st.title("🛠️ Service Request Tracker")
@@ -10,17 +14,17 @@ initialize_database(engine)
 
 with st.sidebar:
     st.header("Create Request")
-    title = st.text_input("Title")
-    category = st.selectbox("Category", ["Hardware", "Software", "Network", "Access", "Other"])
-    priority = st.selectbox("Priority", ["Low", "Medium", "High", "Critical"], index=1)
-    description = st.text_area("Description")
+    title = st.text_input("Title", max_chars=MAX_TITLE_LENGTH)
+    category = st.selectbox("Category", REQUEST_CATEGORIES)
+    priority = st.selectbox("Priority", REQUEST_PRIORITIES, index=1)
+    description = st.text_area("Description", max_chars=MAX_DESCRIPTION_LENGTH)
     if st.button("Submit Request", type="primary"):
-        if title.strip() and description.strip():
+        try:
             create_request(engine, title.strip(), category, priority, description.strip())
             st.success("Request created")
             st.rerun()
-        else:
-            st.warning("Title and description are required.")
+        except ValueError as error:
+            st.warning(str(error))
 
 requests = list_requests(engine)
 
@@ -40,11 +44,16 @@ else:
     st.dataframe(requests, use_container_width=True, hide_index=True)
     ids = [r["id"] for r in requests]
     selected = st.selectbox("Select request to update", ids)
-    new_status = st.selectbox("New status", ["Open", "In Progress", "Closed"])
+    new_status = st.selectbox("New status", REQUEST_STATUSES)
     if st.button("Update Status"):
-        update_status(engine, int(selected), new_status)
-        st.success("Status updated")
-        st.rerun()
+        try:
+            if update_status(engine, int(selected), new_status):
+                st.success("Status updated")
+                st.rerun()
+            else:
+                st.warning("That request no longer exists. Refresh the page and try again.")
+        except ValueError as error:
+            st.warning(str(error))
 
 st.divider()
 st.caption("Tip: In Docker Compose, this app should connect to the database service name `db`, not `localhost`.")

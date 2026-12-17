@@ -119,7 +119,9 @@ macOS/Linux:
 docker run --rm --mount "type=bind,source=$(pwd)/tests,target=/app/tests,readonly" --entrypoint python helpdesk:week9-after -m pytest -v -p no:cacheprovider tests
 ```
 
-The two original tests cover request creation/listing and status updates using in-memory SQLite. PostgreSQL, browser interaction, and persistence are checked separately in the integration evidence.
+The SQLite tests cover request creation/listing, required fields, input length limits, allowed categories/priorities/statuses, and missing request IDs. A separate GitHub Actions job starts PostgreSQL 18 and exercises the request lifecycle against the same database engine used by Compose. To run that integration test locally, start the Compose database and set `DATABASE_URL` to a PostgreSQL connection URL before running `python -m pytest -v tests/test_db_postgres.py`; the test removes its uniquely named request afterward. Browser interaction and volume persistence remain operational checks rather than automated tests.
+
+Request titles are limited to 200 characters and descriptions to 5,000. Categories, priorities, and statuses are checked in the database layer as well as presented as fixed choices in the interface. CI's Trivy scan saves a SARIF report as the `trivy-image-scan` artifact on each security workflow run. The scan reports findings without failing solely because an image vulnerability exists; review the artifact and address applicable findings in a tested dependency or base-image update PR. Advisory matches require review and do not prove that a package is reachable or exploitable in this application.
 
 For native execution, create a Python 3.13 virtual environment, install `requirements.txt`, and run `python -m pytest -v`. Start the app with `python -m streamlit run app/main.py`. On Windows the environment executable is `.venv\Scripts\python.exe`; on macOS/Linux it is `.venv/bin/python`.
 
@@ -216,9 +218,10 @@ The report contains one overview page, ten screenshot pages, and a continuation 
 | Symptom | Action |
 | --- | --- |
 | Docker engine unavailable | Start Docker Desktop; confirm `docker version` shows a server. |
+| Web app cannot connect to PostgreSQL | Run `docker compose ps` and confirm `db` is healthy. In Compose, the hostname is `db`; from the host use `localhost` and the published PostgreSQL port only if you intentionally publish one. |
 | Port allocated or forbidden | Change `WEB_PORT`/`ADMINER_PORT` locally, then run `docker compose up -d`. |
 | PostgreSQL 18 storage error | Use `/var/lib/postgresql`; do not delete existing data to conceal a configuration issue. |
-| Database login fails after editing `.env` | A pre-existing volume retains its initialized credentials; editing environment variables does not change the stored password. |
+| Database login fails after editing `.env` | A pre-existing volume retains its initialized credentials; editing environment variables does not change the stored password. Use the original credentials or intentionally recreate the database only after deciding that its data can be discarded. |
 | Host Python dependencies fail | Use the Python 3.13 container commands or a Python 3.13 virtual environment. |
 | Scout requests authentication | Use Docker's normal sign-in flow; exclude credentials from evidence. |
 | CI reports tracked `.env` | Untrack it, retain it locally, and rotate any exposed real credentials. |
